@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Tstream Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- HLS.js (for browsers without native HLS) -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <style>
+    :root {
+      --bg:#0b0f17; --card:#131a24; --muted:#9fb0c3; --text:#e8f1fb; --acc:#4da3ff; --ok:#2bd47a; --warn:#ffba49;
+      --red:#ff5d5d; --border:#263243;
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji; }
+    header { padding:16px 20px; border-bottom:1px solid var(--border); background:linear-gradient(180deg, rgba(77,163,255,.15), transparent); }
+    header h1 { margin:0; font-size:18px; font-weight:600; letter-spacing:.3px; }
+    .wrap { display:grid; grid-template-columns: 2fr 1fr; gap:16px; padding:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; }
+    #video { width:100%; aspect-ratio:16/9; background:#000; border-radius:10px; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+    .btn { background:var(--acc); color:#001; border:none; padding:8px 12px; border-radius:10px; font-weight:600; cursor:pointer; }
+    .btn:disabled{ opacity:.5; cursor:default; }
+    .pill { font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
+    .pill.ok { background:rgba(43,212,122,.1); color:var(--ok); border-color:rgba(43,212,122,.25); }
+    .pill.bad { background:rgba(255,93,93,.08); color:var(--red); border-color:rgba(255,93,93,.25); }
+    .list { display:flex; flex-direction:column; gap:8px; max-height:420px; overflow:auto; }
+    .item { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--border); border-radius:12px; }
+    .item .name { font-weight:600; }
+    .item .ips { font-size:12px; color:var(--muted); }
+    .item .spacer { flex:1; }
+    .item .play { padding:6px 10px; border-radius:10px; background:#243146; border:1px solid var(--border); color:var(--text); cursor:pointer; }
+    .item .play:hover { border-color:#355079; }
+    details.logs { margin-top:12px; }
+    summary { cursor:pointer; color:var(--muted); }
+    .logbox { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size:12px; background:#0a111b; border:1px solid var(--border); border-radius:10px; padding:10px; height:240px; overflow:auto; white-space:pre-wrap; }
+    @media (max-width: 980px) { .wrap { grid-template-columns:1fr; } }
+    .hidden { display: none !important; }
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--acc);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <header><h1>Tstream Viewer</h1></header>
+  <div class="wrap">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div style="font-size:14px;color:var(--muted)">Now Playing</div>
+          <div id="now" style="font-weight:700">—</div>
+        </div>
+        <button class="btn" id="refresh">Refresh list</button>
+      </div>
+      <video id="video" controls playsinline></video>
+      <details class="logs">
+        <summary>Show logs</summary>
+        <div class="logbox" id="logs"></div>
+      </details>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div style="font-weight:700; display:flex; align-items:center; gap:8px">
+          Streamers
+          <span id="loading" class="spinner hidden" aria-label="Loading" title="Loading"></span>
+        </div>
+        <span class="pill" id="summary">—</span>
+      </div>
+      <div class="list" id="peers"></div>
+    </div>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const peersEl = document.getElementById('peers');
+    const nowEl = document.getElementById('now');
+    const sumEl = document.getElementById('summary');
+    const logsEl = document.getElementById('logs');
+    const refreshBtn = document.getElementById('refresh');
+    const loadingEl = document.getElementById('loading');
+
+
+    let ws;
+    function connectLogs() {
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/logs');
+      ws.onmessage = (ev) => {
+        logsEl.textContent += ev.data + "\n";
+        logsEl.scrollTop = logsEl.scrollHeight;
+      };
+      ws.onclose = () => { /* app quits when none remain; nothing to do */ };
+    }
+    connectLogs();
+
+    async function fetchPeers() {
+      loadingEl.classList.remove('hidden');
+      refreshBtn.disabled = true;
+      // peersEl.classList.add('loading'); // optional: dim the list
+      try {
+        const res = await fetch('/api/peers', { cache: 'no-store' });
+        const peers = await res.json();
+        renderPeers(peers);
+        return peers;
+      } finally {
+        loadingEl.classList.add('hidden');
+        refreshBtn.disabled = false;
+        peersEl.classList.remove('loading'); // optional
+      }
+ }
+
+    function renderPeers(peers) {
+      peersEl.innerHTML = '';
+      const act = peers.filter(p=>p.active).length;
+      sumEl.textContent = `${act} active / ${peers.length} total`;
+      sumEl.className = 'pill ' + (act>0?'ok':'bad');
+
+      peers.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'item';
+        const dot = document.createElement('span');
+        dot.className = 'pill ' + (p.active?'ok':'bad');
+        dot.textContent = p.active?'ACTIVE':'INACTIVE';
+        const name = document.createElement('div');
+        name.className='name';
+        name.textContent = niceName(p.name);
+        const ips = document.createElement('div');
+        ips.className='ips';
+        ips.textContent = p.ips.join(', ');
+
+        const spacer = document.createElement('div'); spacer.className='spacer';
+        const play = document.createElement('button');
+        play.className='play';
+        play.textContent = p.active ? 'Play' : 'Try';
+        play.onclick = () => startPlay(p);
+
+        row.append(dot,name,ips,spacer,play);
+        peersEl.appendChild(row);
+      });
+    }
+
+    let hls;
+    function startPlay(p) {
+      const src = `/p/${p.ipBest}/live/index.m3u8`;
+      nowEl.textContent = `${niceName(p.name)} • ${p.ipBest}`;
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = src;
+        video.play().catch(()=>{});
+      } else if (window.Hls && Hls.isSupported()) {
+        if (hls) { try { hls.destroy(); } catch(e){} }
+        hls = new Hls({ lowLatencyMode: true, backBufferLength: 60 });
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
+      } else {
+        alert('HLS not supported in this browser.');
+      }
+    }
+
+    function niceName(n) {
+      if (!n) return "—";
+        n = n.replace(/\.$/, ""); // drop trailing dot
+        const tail = ".tailnet.kaanaldemir.com";
+        const lower = n.toLowerCase();
+        // If it's our tailnet FQDN, strip the domain
+      if (lower.endsWith(tail)) return n.slice(0, n.length - tail.length);
+        // Otherwise, fall back to the left-most label (before first dot)
+        const i = n.indexOf(".");
+      return i > 0 ? n.slice(0, i) : n;
+    }
+    refreshBtn.onclick = fetchPeers;
+
+    // Initial load: fetch peers and auto-play if exactly one active within 30s
+    (async () => {
+      const deadline = Date.now() + 30000;
+      while (true) {
+        const peers = await fetchPeers();
+        const active = peers.filter(p=>p.active);
+        if (active.length === 1) { startPlay(active[0]); break; }
+        if (active.length > 1) { break; }
+        if (Date.now() > deadline) { break; }
+        await new Promise(r=>setTimeout(r, 2000));
+      }
+    })();
+  </script>
+</body>
+</html>

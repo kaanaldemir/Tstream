@@ -1,0 +1,26 @@
+# Minimal MediaMTX config focused on LL-HLS (sub-2s), with local RTMP ingest.
+# HLS will be served on http://<ip>:18080/<path>/index.m3u8
+# Our default path is "live", and the RTMP publish key we used is "live/desktop".
+
+hls: yes
+hlsVariant: lowLatency
+hlsAddress: :18080
+
+# Short segments/parts = lower latency (tune to network conditions)
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsSegmentCount: 6
+
+hlsMuxerCache: yes
+
+# allow local ingest via RTMP and RTSP if you ever need it
+rtmp: yes
+rtmpAddress: :1935
+rtsp: yes
+rtspAddress: :8554
+
+paths:
+  live:
+    # Readers hit:  http://<ts-ip>:18080/live/index.m3u8
+    # Publishers:   rtmp://127.0.0.1:1935/live/desktop
+    # (No per-path auth here; access is enforced by your Headscale ACL)
