@@ -2,9 +2,10 @@ module streamer
 
 go 1.25.1
 
-require github.com/getlantern/systray v1.2.2
-
-require golang.org/x/net v0.44.0
+require (
+	github.com/getlantern/systray v1.2.2
+	golang.org/x/net v0.44.0
+)
 
 require (
 	github.com/getlantern/context v0.0.0-20190109183933-c447772a6520 // indirect

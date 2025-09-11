@@ -1,376 +1,365 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"/>
-  <title>Tstream Streamer</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
-  <style>
-    :root{
-      --bg:#0b0f17; --card:#131a24; --muted:#9fb0c3; --text:#e8f1fb; --acc:#4da3ff; --ok:#2bd47a; --warn:#ffba49; --red:#ff5d5d; --border:#263243;
-    }
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
-    header{padding:16px 20px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(77,163,255,.15),transparent)}
-    header h1{margin:0;font-size:18px;font-weight:700}
-    .wrap{display:grid;grid-template-columns:2fr 1fr;gap:16px;padding:16px}
-    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
-    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-    .btn{background:var(--acc);color:#001;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer}
-    .btn:disabled{opacity:.5;cursor:default}
-    .btn.ghost{background:#243146;color:var(--text);border:1px solid var(--border)}
-    .pill{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
-    .pill.ok{background:rgba(43,212,122,.1);color:var(--ok);border-color:rgba(43,212,122,.25)}
-    .pill.bad{background:rgba(255,93,93,.08);color:var(--red);border-color:rgba(255,93,93,.25)}
-    #video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
-    .tabs{display:flex;gap:8px;margin:10px 0}
-    .tab{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:#0f1520;cursor:pointer}
-    .tab.active{background:#1a2433;border-color:#3a4f73}
-    .pane{display:none}
-    .pane.active{display:block}
-    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    label{display:flex;flex-direction:column;gap:6px;font-weight:600}
-    label span{display:flex;align-items:center;gap:6px}
-    input,select{background:#0f1520;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px}
-    .help{width:14px;height:14px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;background:#243146;border:1px solid var(--border);cursor:pointer}
-    .flex{display:flex;gap:8px;align-items:center}
-    .right{margin-left:auto}
-    .logs{margin-top:12px}
-    .logbox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#0a111b;border:1px solid var(--border);border-radius:10px;padding:10px;height:220px;overflow:auto;white-space:pre-wrap}
-    .hidden{display:none!important}
-    .spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
-    @keyframes spin{to{transform:rotate(360deg)}}
-    @media(max-width:980px){.wrap{grid-template-columns:1fr}}
-    .note{color:var(--muted);font-size:13px}
-  </style>
+<meta charset="utf-8"/>
+<title>Tstream Streamer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<style>
+:root{
+  --bg:#0b0f17; --card:#131a24; --muted:#9fb0c3; --text:#e8f1fb; --acc:#4da3ff;
+  --ok:#2bd47a; --warn:#ffba49; --red:#ff5d5d; --border:#263243;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,Apple Color Emoji,Segoe UI Emoji}
+header{padding:16px 20px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(77,163,255,.15),transparent)}
+h1{margin:0;font-size:18px;letter-spacing:.3px}
+.wrap{display:grid;grid-template-columns:2fr 1fr;gap:16px;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pill{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.pill.ok{background:rgba(43,212,122,.1);color:var(--ok);border-color:rgba(43,212,122,.25)}
+.pill.bad{background:rgba(255,93,93,.08);color:var(--red);border-color:rgba(255,93,93,.25)}
+.btn{background:var(--acc);color:#001;border:none;padding:8px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+.btn.flat{background:#223049;border:1px solid var(--border);color:var(--text)}
+.btn:disabled{opacity:.5;cursor:default}
+#video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tab{padding:6px 10px;border:1px solid var(--border);border-radius:999px;cursor:pointer;color:var(--muted)}
+.tab.active{background:#243146;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:6px;background:#0f1520;border:1px solid var(--border);border-radius:10px;padding:10px;position:relative}
+.field label{font-size:12px;color:var(--muted);cursor:help}
+.field select,.field input{background:#0c121d;border:1px solid var(--border);color:var(--text);padding:8px;border-radius:8px}
+.help{position:absolute;right:10px;top:10px;font-size:12px;color:var(--acc);cursor:help}
+.badge{padding:4px 8px;border-radius:8px;background:#1a2435;border:1px solid var(--border);font-size:12px;color:var(--muted)}
+details.logs{margin-top:12px}
+summary{cursor:pointer;color:var(--muted)}
+.logbox{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12px;background:#0a111b;border:1px solid var(--border);border-radius:10px;padding:10px;height:240px;overflow:auto;white-space:pre-wrap}
+.hidden{display:none!important}
+.spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-  <header><h1>Tstream Streamer</h1></header>
-
-  <div class="wrap">
-    <div class="card">
-      <div class="row">
-        <div class="flex">
-          <div style="font-size:14px;color:var(--muted)">Status</div>
-          <span id="status" class="pill bad">IDLE</span>
-        </div>
-        <div class="flex right" style="gap:6px">
-          <button id="startBtn" class="btn" title="Start streaming with current settings">Start</button>
-          <button id="pauseBtn" class="btn ghost" title="Keep stream alive with black video + silent audio">Pause</button>
-          <button id="stopBtn" class="btn ghost" title="Stop publishing (MediaMTX stays up)">Stop</button>
-          <button id="quitBtn" class="btn ghost" title="Quit the Streamer app and close this tab">Quit</button>
-        </div>
+<header><h1>Tstream Streamer</h1></header>
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <div>
+        <div style="font-size:14px;color:var(--muted)">Preview</div>
+        <div id="now" style="font-weight:700">—</div>
       </div>
-
-      <video id="video" controls playsinline></video>
-      <div class="flex" style="margin-top:8px;gap:10px">
-        <div class="" id="encNote"></div>
-        <div class="pill" id="mtx">mediamtx: —</div>
-        <div class="pill" id="pids">ffmpeg: — • audioshim: —</div>
-        <div class="flex right" style="gap:8px">
-          <span id="loading" class="spinner hidden" title="Loading"></span>
-          <button id="refresh" class="btn ghost">Refresh</button>
-        </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="statusPill" class="pill">Idle</span>
+        <button id="refresh" class="btn flat">Refresh</button>
       </div>
-
-      <div class="logs">
-        <details>
-          <summary style="color:var(--muted);cursor:pointer">Show logs</summary>
-          <div class="logbox" id="logs"></div>
-        </details>
+    </div>
+    <video id="video" controls playsinline></video>
+    <div class="row" style="margin-top:10px">
+      <div style="display:flex;gap:8px">
+        <button id="startBtn" class="btn">Start</button>
+        <button id="pauseBtn" class="btn flat">Pause (black)</button>
+        <button id="stopBtn" class="btn flat">Stop</button>
       </div>
-      <div class="note">Tip: if Quit doesn’t close the tab automatically (browser restriction), it’s safe to close it manually.</div>
+      <button id="quitBtn" class="btn flat" title="Stop streaming & quit the app">Quit</button>
     </div>
 
-    <div class="card">
-      <div class="tabs">
-        <div class="tab active" data-pane="basics">Basics</div>
-        <div class="tab" data-pane="advanced">Advanced</div>
-        <div class="tab" data-pane="audio">Audio</div>
-        <div class="tab" data-pane="presets">Presets</div>
-      </div>
+    <details class="logs">
+      <summary>Show logs</summary>
+      <div class="logbox" id="logs"></div>
+    </details>
+  </div>
 
-      <div id="basics" class="pane active">
-        <div class="grid">
-          <label title="What to stream. Desktop = full display. File = media file looped. Window = single window by title.">
-            <span>Source <span class="help" title="Desktop: entire display. File: a media file. Window: capture by window title.">?</span></span>
-            <select id="mode">
-              <option value="desktop">Desktop</option>
-              <option value="file">File</option>
-              <option value="window">Window</option>
-            </select>
-          </label>
-          <label title="Video codec/encoder. H.264 is the safest; AV1/HEVC optional.">
-            <span>Codec <span class="help" title="Default H.264. App will auto-fallback to software encoder if GPU is unavailable.">?</span></span>
-            <select id="codec">
-              <option value="h264">H.264</option>
-              <option value="av1">AV1</option>
-              <option value="hevc">HEVC</option>
-            </select>
-          </label>
-          <label title="Resolution of output stream, e.g., 1920x1080">
-            <span>Resolution <span class="help" title="Output size. Scales input to match; use your display size for sharpness.">?</span></span>
-            <input id="res" placeholder="1920x1080" value="1920x1080"/>
-          </label>
-          <label title="Frames per second. 30 is safe; 60 for fast content.">
-            <span>FPS <span class="help" title="Frames per second. Higher = smoother, more bandwidth.">?</span></span>
-            <input id="fps" type="number" min="1" max="120" value="30"/>
-          </label>
-          <label title="Approximate video bitrate (e.g., 6M)">
-            <span>Video Bitrate <span class="help" title="Target bitrate (VBR). Example: 6M or 8M.">?</span></span>
-            <input id="vbit" value="6M"/>
-          </label>
-          <label title="File mode: choose a media file. Window mode: exact window title.">
-            <span>Input / Title <span class="help" title="If Source=File, pick a file. If Source=Window, enter exact window title.">?</span></span>
-            <input id="input" placeholder="C:\path\video.mp4  OR  Notepad"/>
-          </label>
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" data-tab="basic">Basics</div>
+      <div class="tab" data-tab="advanced">Advanced</div>
+      <div class="tab" data-tab="audio">Audio</div>
+      <div class="tab" data-tab="encoder">Encoder</div>
+      <div class="tab" data-tab="expert">Expert</div>
+    </div>
+
+    <!-- BASICS -->
+    <div class="panel" id="panel-basic">
+      <div class="grid">
+        <div class="field" data-tip="What to stream. Desktop: your screen. File: a media file.">
+          <label>Source (mode)</label><span class="help">?</span>
+          <select id="mode">
+            <option value="desktop">Desktop</option>
+            <option value="file">File</option>
+          </select>
+        </div>
+        <div class="field" data-tip="File path when using 'File' mode.">
+          <label>Input file</label><span class="help">?</span>
+          <input id="inputFile" placeholder="C:\path\video.mp4"/>
+        </div>
+        <div class="field" data-tip="Output resolution. Use your desktop resolution for a crisp preview.">
+          <label>Resolution</label><span class="help">?</span>
+          <select id="res">
+            <option>1920x1080</option>
+            <option>2560x1440</option>
+            <option>3840x2160</option>
+            <option>1280x720</option>
+          </select>
+        </div>
+        <div class="field" data-tip="Frames per second. 30 is safe for most use cases.">
+          <label>FPS</label><span class="help">?</span>
+          <select id="fps">
+            <option>30</option><option>60</option>
+          </select>
+        </div>
+        <div class="field" data-tip="Video codec. H.264 is the safest for viewers. AV1 gives better quality per bit.">
+          <label>Codec</label><span class="help">?</span>
+          <select id="codec">
+            <option value="h264">H.264 (NVENC)</option>
+            <option value="av1">AV1 (NVENC)</option>
+            <option value="hevc">HEVC (NVENC)</option>
+          </select>
+        </div>
+        <div class="field" data-tip="Target video bitrate. 6M–8M for 1080p30 is a good start.">
+          <label>Video bitrate</label><span class="help">?</span>
+          <input id="vbr" value="6M"/>
         </div>
       </div>
+    </div>
 
-      <div id="advanced" class="pane">
-        <div class="grid">
-          <label title="Choose a preset name if you plan to save these settings.">
-            <span>Preset name <span class="help" title="Type a name and Save in Presets tab to store under %APPDATA%\Tstream\streamer\profiles.json only when you save.">?</span></span>
-            <input id="profile" placeholder="My 1080p30 H.264"/>
-          </label>
-          <label title="(Reserved) Advanced knobs – keyint, B-frames, etc.">
-            <span>Advanced notes <span class="help" title="We keep advanced FFmpeg tunables minimal for reliability.">?</span></span>
-            <input disabled value="GOP≈2s, BF=0, Low-latency tuning"/>
-          </label>
+    <!-- ADVANCED -->
+    <div class="panel hidden" id="panel-advanced">
+      <div class="grid">
+        <div class="field" data-tip="Loop file input endlessly.">
+          <label>Loop file</label><span class="help">?</span>
+          <select id="loop"><option value="false">No</option><option value="true">Yes</option></select>
+        </div>
+        <div class="field" data-tip="Save or load complete profiles (AppData only).">
+          <label>Presets</label><span class="help">?</span>
+          <div style="display:flex;gap:8px">
+            <input id="presetName" placeholder="Preset name" style="flex:1"/>
+            <button id="savePreset" class="btn flat">Save</button>
+          </div>
+          <div id="presetList" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px"></div>
         </div>
       </div>
+    </div>
 
-      <div id="audio" class="pane">
-        <div class="grid">
-          <label title="Audio source for the stream. AudioShim excludes Discord automatically.">
-            <span>Audio Source <span class="help" title="AudioShim: system mix minus Discord. Mic: capture a microphone device. None: no audio.">?</span></span>
-            <select id="asrc">
-              <option value="audioshim">AudioShim (system minus Discord)</option>
-              <option value="mic">Mic (dshow)</option>
-              <option value="none">None</option>
-            </select>
-          </label>
-          <label title="If Mic is selected, specify dshow device name precisely.">
-            <span>Mic device <span class="help" title='Use exact dshow name, e.g., "Microphone (Realtek Audio)".'>?</span></span>
-            <input id="mic" placeholder='Microphone (Realtek Audio)'/>
-          </label>
-          <label title="Audio bitrate for AAC.">
-            <span>Audio Bitrate <span class="help" title="AAC 48kHz. 128k is fine; raise to 192k for music.">?</span></span>
-            <input id="abit" value="128k"/>
-          </label>
-          <label title="(Informational) AudioShim excludes processes by name: Discord by default.">
-            <span>Exclusions <span class="help" title="Discord is excluded. We’ll expand UI later to customize.">?</span></span>
-            <input disabled value="Discord.exe"/>
-          </label>
+    <!-- AUDIO -->
+    <div class="panel hidden" id="panel-audio">
+      <div class="grid">
+        <div class="field" data-tip="Audio path. 'Shim' excludes Discord so your friends won’t hear themselves.">
+          <label>Audio source</label><span class="help">?</span>
+          <select id="audioSrc">
+            <option value="shim">Shim (exclude Discord)</option>
+            <option value="none">No audio</option>
+          </select>
+        </div>
+        <div class="field" data-tip="AAC audio bitrate.">
+          <label>Audio bitrate</label><span class="help">?</span>
+          <select id="abr">
+            <option>96k</option><option selected>128k</option><option>192k</option>
+          </select>
         </div>
       </div>
+    </div>
 
-      <div id="presets" class="pane">
-        <div class="flex" style="gap:8px;margin-bottom:10px">
-          <input id="presetName" placeholder="Preset name" style="flex:1"/>
-          <button id="savePreset" class="btn" title="Save current settings to %APPDATA%">Save</button>
-          <button id="loadPreset" class="btn ghost" title="Load selected preset">Load</button>
-          <select id="presetList" style="min-width:200px"></select>
+    <!-- ENCODER -->
+    <div class="panel hidden" id="panel-encoder">
+      <div class="grid">
+        <div class="field" data-tip="Shows the HLS URL published by MediaMTX.">
+          <label>HLS URL</label><span class="help">?</span>
+          <div class="badge" id="hlsUrl">—</div>
         </div>
-        <div class="note">
-          Presets are saved only when you click <b>Save</b>. The app otherwise keeps everything in memory.
+        <div class="field" data-tip="Current port used by viewers (fixed by ACL).">
+          <label>Viewer port</label><span class="help">?</span>
+          <div class="badge">18080</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPERT -->
+    <div class="panel hidden" id="panel-expert">
+      <div class="grid">
+        <div class="field" data-tip="Raw JSON payload sent to /api/start (read-only while streaming).">
+          <label>Debug config JSON</label><span class="help">?</span>
+          <textarea id="debugJson" style="width:100%;height:140px;background:#0c121d;color:var(--text);border:1px solid var(--border);border-radius:8px" readonly></textarea>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <script>
-    // Tabs
-    document.querySelectorAll('.tab').forEach(t=>{
-      t.onclick=()=>{
-        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-        document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));
-        t.classList.add('active');
-        document.getElementById(t.dataset.pane).classList.add('active');
-        logEvent('tab', {to: t.dataset.pane});
-      };
-    });
+<script>
+const video = document.getElementById('video');
+const nowEl = document.getElementById('now');
+const pill = document.getElementById('statusPill');
+const logsEl = document.getElementById('logs');
+const refreshBtn = document.getElementById('refresh');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const stopBtn = document.getElementById('stopBtn');
+const quitBtn = document.getElementById('quitBtn');
 
-    // Elements
-    const video = document.getElementById('video');
-    const statusEl = document.getElementById('status');
-    const mtxEl = document.getElementById('mtx');
-    const pidsEl = document.getElementById('pids');
-    const logsEl = document.getElementById('logs');
-    const loadingEl = document.getElementById('loading');
-    const encNoteEl = document.getElementById('encNote');
+const mode = document.getElementById('mode');
+const inputFile = document.getElementById('inputFile');
+const res = document.getElementById('res');
+const fps = document.getElementById('fps');
+const codec = document.getElementById('codec');
+const vbr = document.getElementById('vbr');
+const loop = document.getElementById('loop');
+const audioSrc = document.getElementById('audioSrc');
+const abr = document.getElementById('abr');
+const hlsUrl = document.getElementById('hlsUrl');
+const debugJson = document.getElementById('debugJson');
 
-    const startBtn = document.getElementById('startBtn');
-    const pauseBtn = document.getElementById('pauseBtn');
-    const stopBtn  = document.getElementById('stopBtn');
-    const quitBtn  = document.getElementById('quitBtn');
-    const refreshBtn = document.getElementById('refresh');
+const tabs = [...document.querySelectorAll('.tab')];
+const panels = {
+  basic: document.getElementById('panel-basic'),
+  advanced: document.getElementById('panel-advanced'),
+  audio: document.getElementById('panel-audio'),
+  encoder: document.getElementById('panel-encoder'),
+  expert: document.getElementById('panel-expert'),
+};
 
-    const modeEl = document.getElementById('mode');
-    const codecEl= document.getElementById('codec');
-    const resEl  = document.getElementById('res');
-    const fpsEl  = document.getElementById('fps');
-    const vbitEl = document.getElementById('vbit');
-    const inputEl= document.getElementById('input');
-    const profileEl=document.getElementById('profile');
+// tooltips: clicking label OR ? shows tip
+for (const field of document.querySelectorAll('.field')) {
+  const tip = field.getAttribute('data-tip') || '';
+  const show = () => alert(tip);
+  field.querySelector('label').onclick = show;
+  field.querySelector('.help').onclick = show;
+}
 
-    const asrcEl = document.getElementById('asrc');
-    const micEl  = document.getElementById('mic');
-    const abitEl = document.getElementById('abit');
+tabs.forEach(t=>{
+  t.onclick = ()=>{
+    tabs.forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    Object.values(panels).forEach(p=>p.classList.add('hidden'));
+    panels[t.dataset.tab].classList.remove('hidden');
+  };
+});
 
-    // Logs via WS
-    (function connectLogs(){
-      const ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/logs');
-      ws.onmessage = ev => { logsEl.textContent += ev.data + "\n"; logsEl.scrollTop = logsEl.scrollHeight; };
-      ws.onclose = ()=>{}; // streamer doesn't auto-exit on tab close
-    })();
+function statusPill(s){
+  pill.textContent = s[0].toUpperCase()+s.slice(1);
+  pill.className = 'pill ' + (s==='active'?'ok':(s==='paused'?'warn':''));
+}
 
-    function logEvent(event, data){
-      fetch('/api/log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,data})})
-        .catch(()=>{});
-    }
+function playPreview(url){
+  nowEl.textContent = 'Previewing ' + url;
+  if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = url;
+    video.play().catch(()=>{});
+  } else if (window.Hls && Hls.isSupported()) {
+    if (window._hls) { try { window._hls.destroy(); } catch(e){} }
+    window._hls = new Hls({lowLatencyMode:true, backBufferLength:60});
+    window._hls.loadSource(url);
+    window._hls.attachMedia(video);
+    window._hls.on(Hls.Events.MANIFEST_PARSED, ()=>video.play().catch(()=>{}));
+  } else {
+    alert('HLS not supported in this browser.');
+  }
+}
 
-    // field-change logging (value + control)
-    function watchChange(el, name){
-      const fire = ()=>{
-        let val = el.value;
-        logEvent('change', {name, value: val});
-      };
-      el.addEventListener('change', fire);
-      el.addEventListener('input', () => { /* noisy; skip */ });
-    }
-    [ [modeEl,'mode'],[codecEl,'codec'],[resEl,'res'],[fpsEl,'fps'],[vbitEl,'videoBit'],
-      [inputEl,'input'],[profileEl,'profile'],[asrcEl,'audioSource'],[micEl,'micDevice'],[abitEl,'audioBit']
-    ].forEach(([el,name])=>watchChange(el,name));
+async function loadStatus(){
+  const r = await fetch('/api/status', {cache:'no-store'});
+  const s = await r.json();
+  statusPill(s.state);
+  hlsUrl.textContent = s.hls || '—';
+  if (s.hls) playPreview('/p/'+new URL(s.hls).pathname.replace(/^\//,''));
+  // set form from cfg
+  const c = s.cfg || {};
+  mode.value = c.mode || 'desktop';
+  inputFile.value = c.inputFile || '';
+  res.value = c.resolution || '1920x1080';
+  fps.value = c.fps || 30;
+  codec.value = c.codec || 'h264';
+  vbr.value = c.videoBitrate || '6M';
+  loop.value = String(c.loopFile || false);
+  audioSrc.value = c.audioSource || 'shim';
+  abr.value = c.audioBitrate || '128k';
+  debugJson.value = JSON.stringify(c, null, 2);
+}
 
-    function setStatus(state){
-      statusEl.textContent = state.toUpperCase();
-      statusEl.classList.remove('ok','bad');
-      if(state==='live' || state==='paused'){ statusEl.classList.add('ok'); }
-      else { statusEl.classList.add('bad'); }
-    }
+function collectConfig(){
+  const cfg = {
+    mode: mode.value,
+    inputFile: inputFile.value,
+    codec: codec.value,
+    resolution: res.value,
+    fps: parseInt(fps.value,10),
+    videoBitrate: vbr.value,
+    audioBitrate: abr.value,
+    loopFile: loop.value === 'true',
+    audioSource: audioSrc.value
+  };
+  debugJson.value = JSON.stringify(cfg, null, 2);
+  return cfg;
+}
 
-    function applyConfig(cfg){
-      modeEl.value = cfg.mode || 'desktop';
-      codecEl.value= cfg.codec || 'h264';
-      resEl.value  = cfg.res   || '1920x1080';
-      fpsEl.value  = cfg.fps   || 30;
-      vbitEl.value = cfg.videoBit || '6M';
-      inputEl.value= (cfg.mode==='file') ? (cfg.inputFile||'') : (cfg.mode==='window' ? (cfg.winTitle||'') : '');
-      profileEl.value = cfg.profile || '';
-      asrcEl.value = cfg.audioSource || 'audioshim';
-      micEl.value  = cfg.micDevice || '';
-      abitEl.value = cfg.audioBit || '128k';
-    }
+startBtn.onclick = async ()=>{
+  startBtn.disabled = true;
+  try {
+    const cfg = collectConfig();
+    await fetch('/api/start', {method:'POST', body: JSON.stringify(cfg)});
+    setTimeout(loadStatus, 800);
+  } finally { startBtn.disabled = false; }
+};
+pauseBtn.onclick = async ()=>{
+  await fetch('/api/pause', {method:'POST'});
+  setTimeout(loadStatus, 500);
+};
+stopBtn.onclick = async ()=>{
+  await fetch('/api/stop', {method:'POST'});
+  setTimeout(loadStatus, 500);
+};
+quitBtn.onclick = async ()=>{
+  await fetch('/api/quit', {method:'POST'});
+};
 
-    function collectConfig(){
-      const mode = modeEl.value;
-      const cfg = {
-        mode, codec: codecEl.value, res: resEl.value, fps: parseInt(fpsEl.value||'30',10),
-        videoBit: vbitEl.value, audioSource: asrcEl.value, micDevice: micEl.value, audioBit: abitEl.value,
-        profile: profileEl.value
-      };
-      if(mode==='file') cfg.inputFile = inputEl.value;
-      if(mode==='window') cfg.winTitle = inputEl.value;
-      return cfg;
-    }
+refreshBtn.onclick = loadStatus;
 
-    function setPreview(url){
-      if(!url) return;
-      const src = '/p/' + url.replace(/^https?:\/\/[^/]+\//, '');
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = src; video.play().catch(()=>{});
-      } else if (window.Hls && Hls.isSupported()) {
-        if (window._hls) { try { window._hls.destroy(); } catch(e){} }
-        window._hls = new Hls({ lowLatencyMode:true, backBufferLength:60 });
-        window._hls.loadSource(src);
-        window._hls.attachMedia(video);
-        window._hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
-      }
-    }
-
-    async function status(){
-      loadingEl.classList.remove('hidden');
-      try{
-        const r = await fetch('/api/status', {cache:'no-store'});
-        const s = await r.json();
-        setStatus(s.state||'idle');
-        mtxEl.textContent = 'mediamtx: ' + (s.mtxOnline?'online':'offline');
-        pidsEl.textContent = `ffmpeg: ${s.ffmpegPid||'—'} • audioshim: ${s.audioPid||'—'}`;
-        applyConfig(s.config||{});
-        setPreview(s.previewURL);
-      }finally{
-        loadingEl.classList.add('hidden');
-      }
-    }
-
-    async function post(url, body){
-      return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: body?JSON.stringify(body):null});
-    }
-
-    startBtn.onclick = async ()=>{
-      logEvent('click', {button:'start', cfg: collectConfig()});
-      await post('/api/start', collectConfig());
-      setTimeout(status, 500);
+// presets
+const presetList = document.getElementById('presetList');
+const presetName = document.getElementById('presetName');
+document.getElementById('savePreset').onclick = async ()=>{
+  const cfg = collectConfig();
+  const name = presetName.value.trim() || new Date().toISOString().replace(/[:.]/g,'-');
+  const p = { name, level:'Basic', config: cfg };
+  await fetch('/api/presets/save',{method:'POST',body:JSON.stringify(p)});
+  presetName.value = '';
+  await renderPresets();
+};
+async function renderPresets(){
+  presetList.innerHTML = '';
+  const res = await fetch('/api/presets/list',{cache:'no-store'});
+  const ps = await res.json();
+  ps.forEach(p=>{
+    const b = document.createElement('button');
+    b.className = 'btn flat';
+    b.textContent = p.name;
+    b.title = 'Load preset ' + p.name;
+    b.onclick = ()=>{
+      const c = p.config||{};
+      mode.value = c.mode||'desktop';
+      inputFile.value = c.inputFile||'';
+      codec.value = c.codec||'h264';
+      res.value = c.resolution||'1920x1080';
+      fps.value = c.fps||30;
+      vbr.value = c.videoBitrate||'6M';
+      abr.value = c.audioBitrate||'128k';
+      loop.value = String(c.loopFile||false);
+      audioSrc.value = c.audioSource||'shim';
+      debugJson.value = JSON.stringify(c,null,2);
     };
-    pauseBtn.onclick = async ()=>{
-      logEvent('click', {button:'pause'});
-      await post('/api/pause');
-      setTimeout(status, 500);
-    };
-    stopBtn.onclick  = async ()=>{
-      logEvent('click', {button:'stop'});
-      await post('/api/stop');
-      setTimeout(status, 500);
-    };
-    quitBtn.onclick  = async ()=>{
-      logEvent('click', {button:'quit'});
-      try { await post('/api/quit'); } catch(e){}
-      // Best-effort close tab (may be blocked by browser if not opened via JS)
-      try {
-        window.open('', '_self');
-        window.close();
-        setTimeout(()=>{ location.href='about:blank'; }, 100);
-      } catch(e) { /* ignore */ }
-    };
+    presetList.appendChild(b);
+  });
+}
 
-    refreshBtn.onclick = ()=>{ logEvent('click',{button:'refresh'}); status(); };
+// logs
+(function connectLogs(){
+  const ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/logs');
+  ws.onmessage = ev => { logsEl.textContent += ev.data+"\n"; logsEl.scrollTop = logsEl.scrollHeight; };
+})();
 
-    // Presets
-    const presetNameEl = document.getElementById('presetName');
-    const presetListEl = document.getElementById('presetList');
-    const savePresetBtn = document.getElementById('savePreset');
-    const loadPresetBtn = document.getElementById('loadPreset');
-
-    savePresetBtn.onclick = async ()=>{
-      const name = presetNameEl.value.trim() || profileEl.value.trim();
-      if(!name){ alert('Enter a preset name'); return; }
-      const cfg = collectConfig();
-      logEvent('click', {button:'savePreset', name});
-      await post('/api/presets/save', { name, ...cfg });
-      await loadPresets();
-    };
-
-    loadPresetBtn.onclick = async ()=>{
-      const name = presetListEl.value;
-      logEvent('click', {button:'loadPreset', name});
-      if(!name) return;
-      const r = await fetch('/api/presets/list'); const m = await r.json();
-      const cfg = m[name]; if(!cfg) return;
-      applyConfig(cfg);
-    };
-
-    async function loadPresets(){
-      const r = await fetch('/api/presets/list', {cache:'no-store'});
-      const m = await r.json();
-      presetListEl.innerHTML = '<option value="">(choose)</option>';
-      Object.keys(m).forEach(k=>{
-        const o = document.createElement('option'); o.value = k; o.textContent = k; presetListEl.appendChild(o);
-      });
-    }
-
-    // init
-    (async ()=>{ await status(); await loadPresets(); })();
-  </script>
+loadStatus().then(renderPresets);
+</script>
 </body>
 </html>
